@@ -1,0 +1,22 @@
+# Test, build the image, and on a v* tag publish a release and announce it.
+# The pipeline itself is shared: https://github.com/omer182/.github/blob/main/.github/workflows/release.yml
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+    tags: ["v*"]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  ci:
+    uses: omer182/.github/.github/workflows/release.yml@main
+    permissions:
+      contents: write
+      packages: write
+    with:
+      platforms: linux/amd64,linux/arm64
+    secrets:
+      HS_RELEASE_SECRET: ${{ secrets.HS_RELEASE_SECRET }}
