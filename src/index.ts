@@ -1,5 +1,4 @@
 import { Hono } from 'hono';
-import { cors } from 'hono/cors';
 import { serve } from '@hono/node-server';
 import { validateLLMConfig } from "./lib/llm/index.js";
 import promptRoutes from './routes/promptRoutes.js';
@@ -7,8 +6,17 @@ import './config/index.js'; // This will load and validate environment variables
 
 const app = new Hono();
 
-// Middleware
-app.use('*', cors()); // Enable CORS for all routes
+// No CORS middleware on purpose: the only caller is a server-to-server style
+// client (a Siri Shortcut), never a browser page on another origin.
+
+if (!process.env.PROMPT_TOKEN) {
+  console.warn(
+    "⚠️  PROMPT_TOKEN is not set: POST /api/prompt accepts requests WITHOUT authentication. " +
+    "Set PROMPT_TOKEN and send 'Authorization: Bearer <token>' from the caller."
+  );
+} else {
+  console.log("🔒 PROMPT_TOKEN is set: POST /api/prompt requires a bearer token");
+}
 
 // Validate LLM configuration
 try {

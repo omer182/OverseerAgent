@@ -49,6 +49,15 @@ OverseerAgent is a Node.js server that uses AI for natural language understandin
    OVERSEERR_API_KEY=your_overseerr_api_key
    OVERSEERR_URL=http://your_overseerr_instance
    ```
+   **Protect the endpoint (strongly recommended):**
+   ```env
+   # When set, POST /api/prompt requires the header  Authorization: Bearer <PROMPT_TOKEN>
+   # and answers 401 without it. When unset, the endpoint is open and the server
+   # logs a warning at startup. Generate one with:  openssl rand -hex 32
+   PROMPT_TOKEN=a_long_random_string
+   ```
+   Optional limits (defaults shown): `RATE_LIMIT_PER_MINUTE=10`, `RATE_LIMIT_PER_DAY=100`,
+   `MAX_SEASONS_PER_REQUEST=10`. See [Security](#security).
 4. **Run the server:**
    ```sh
    npm run build
@@ -117,6 +126,8 @@ You can easily deploy OverseerAgent using Docker Compose, which also works seaml
          # Currently supports gemini and anthropic LLM providers
          - LLM_PROVIDER=gemini/anthropic 
          - LLM_API_KEY=your_llm_api_key
+         # Callers must send "Authorization: Bearer <this value>"
+         - PROMPT_TOKEN=a_long_random_string
        restart: unless-stopped
    ```
 
@@ -145,6 +156,8 @@ You can create a Siri Shortcut to request media using your voice. Here’s how:
    - Headers:
      - Key: `Content-Type`
      - Value: `application/json`
+     - Key: `Authorization`
+     - Value: `Bearer <your PROMPT_TOKEN>` (required when `PROMPT_TOKEN` is set on the server)
    - Store the result as `Response`
 
 3. **Get Dictionary Value**
@@ -161,6 +174,18 @@ You can create a Siri Shortcut to request media using your voice. Here’s how:
 - It will read out the response message.
 
 You can trigger this shortcut by saying, “Hey Siri, [your shortcut name]”.
+
+## Security
+
+`POST /api/prompt` spends LLM credit and creates Overseerr requests with your API key, so treat it as a privileged endpoint:
+
+- **Authentication:** set `PROMPT_TOKEN`. The server then requires `Authorization: Bearer <token>` (constant-time comparison) and returns `401` otherwise. Without `PROMPT_TOKEN` the endpoint is unauthenticated and a warning is logged at startup — only acceptable behind another access control.
+- **Input limits:** the body is capped at 4 KB and `prompt` must be a string of at most 300 characters.
+- **Rate limit:** 10 requests per minute and 100 per day in total (in memory, reset on restart), answered with `429` and `Retry-After`. Requests rejected for a missing/incorrect token do not count.
+- **Profiles:** the quality profile chosen by the LLM is only used if it is one of the ids configured in `profileMap` for that media type; otherwise the default profile is used.
+- **Season cap:** one request covers at most `MAX_SEASONS_PER_REQUEST` (10) seasons. Shows are handled season by season: only seasons that are not already requested, processing or available are requested, as an explicit list. "All seasons" of a longer show requests the first 10 that are still missing, and the response says so — ask again for the rest. If the show's season list cannot be read, "all seasons" is refused rather than sent uncapped.
+- **No CORS headers** are sent; the API is not meant to be called from web pages.
+- The Docker image runs as the unprivileged `node` user.
 
 ## License
 Free to use for any purpose.

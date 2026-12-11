@@ -1,6 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import ModelProvider, { MediaIntent } from './ModelProvider.js';
 import { profileMap } from '../../config/index.js';
+import { logSafe } from '../logSafe.js';
 import { Tool, ToolUseBlock } from '@anthropic-ai/sdk/resources/messages.mjs';
 
 /**
@@ -109,7 +110,7 @@ ${basePrompt}`; // Append JSON structure and examples for clarity
       
       // The input to the tool is already a JS object if the API call was successful
       // and the model used the tool correctly. We just need to validate its structure.
-      console.log("Anthropic response (extracted from tool input):", responseJson);
+      console.log("Anthropic response (extracted from tool input):", logSafe(responseJson, 400));
       // ValidateResponse expects a string, so we stringify the object.
       // The MediaIntent interface will be enforced by validateResponse.
       return super.validateResponse(JSON.stringify(responseJson)); 

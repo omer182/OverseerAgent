@@ -1,6 +1,7 @@
 import { GoogleGenerativeAI, GenerativeModel } from '@google/generative-ai';
 import ModelProvider, { MediaIntent } from './ModelProvider.js';
 import { profileMap } from '../../config/index.js';
+import { logSafe } from '../logSafe.js';
 
 /**
  * Google Gemini provider implementation
@@ -58,7 +59,7 @@ class GeminiProvider extends ModelProvider {
       // console.log("Gemini response object:", response); // For debugging the full response object
       const responseText = response.text();
       
-      console.log("Gemini raw response text:", responseText);
+      console.log("Gemini raw response text:", logSafe(responseText, 400));
 
       if (!responseText) {
         throw new Error("Empty response from Gemini API");
